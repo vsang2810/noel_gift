@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05050a">
+  <title>Món quà đặc biệt</title>
+  <script src="noi-dung.js"></script>
+  <script>
+    // Cập nhật tiêu đề tab nếu noi-dung.js có khai báo tenTab
+    if (window.NOI_DUNG && typeof NOI_DUNG.tenTab === 'string') {
+      document.title = NOI_DUNG.tenTab;
+    }
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #05050a;
+      overflow: hidden;
+    }
+    #khung {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100%;   /* dự phòng cho iPhone đời cũ chưa hiểu dvh */
+      height: 100dvh;
+      border: 0;
+      background: #05050a;
+      z-index: 1;
+    }
+    /* cảnh báo khi không đọc được noi-dung.js */
+    #loi-chu {
+      position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 30; max-width: 560px; margin: 0 auto; padding: 10px 14px; border-radius: 14px;
+      background: rgba(60, 20, 30, .92); color: #fff; border: 1px solid rgba(255, 140, 140, .5);
+      font: 500 13.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <p style="position:fixed;left:16px;right:16px;top:30%;margin:0;text-align:center;color:#fff;font:500 16px/1.6 system-ui,-apple-system,sans-serif">
+  
+    </p>
+  </noscript>
+  <iframe id="khung" src="kieu-1.html" title="Cây thông Giáng Sinh" allow="fullscreen; autoplay"></iframe>
+  <script>
+    if (!window.NOI_DUNG) {
+      const b = document.createElement('div');
+      b.id = 'loi-chu'; b.setAttribute('role', 'alert');
+      b.textContent = '';
+      b.addEventListener('click', () => b.remove());
+      document.body.appendChild(b);
+    }
+  </script>
+
+  <div hidden class="rieng-minh-em">
+    Không biết Thư có đọc được lời nhắn ẩn này của tui hay không nhưng mà tui vẫn muốn gửi tới Thư. Có thể xung quanh Thư rồi sẽ gặp được những người ấm áp, gần gũi hơn tui nhưng hiện tại tui chắc chắn Thư đã gặp được một người luôn quan tâm, lo lắng và yêu thương cô thật nhiều (chính tôi). Khó khăn lắm tôi mới tìm được cô giữa cái thế giới 8 tỷ người này thế nên dù cô có khó chiều, bướng bỉnh bao nhiêu thì tôi vẫn sẽ luôn ở đây, luôn lắng nghe mọi tâm sự mà Thư sẵn sàng chia sẻ với tôi. Cô công chúa nhỏ của tôi, anh không đến để làm em rung động nhất thời, anh chỉ mong có thể trở thành người khiến em cảm thấy an tâm. Điều anh dành cho em không phải cảm xúc bốc đồng mà là sự nghiêm túc, trân trọng và mong muốn ở cạnh em thật lâu. Anh thích em, manifest em cũng thích anh!!! Mong rằng thời gian rồi cũng sẽ thắng được khoảng cách !!!
+  </div>
+</body>
+</html>

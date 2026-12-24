@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hai chú mèo ngắm trăng</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0f33}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  #back{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
+    border:1px solid rgba(255,234,164,.7);border-radius:999px;padding:10px 16px;background:rgba(25,20,51,.7);
+    color:#fff5ca;font:600 13px system-ui,sans-serif;cursor:pointer}
+  #loi{position:fixed;left:5%;right:5%;top:42%;max-width:520px;color:#ffe9a0;pointer-events:none;
+    font:700 clamp(18px,2.4vw,28px)/1.5 system-ui,sans-serif;text-shadow:0 2px 8px #000,0 0 18px rgba(255,190,220,.5)}
+  #loi span{display:inline-block;white-space:pre;opacity:0;animation:hien .6s ease forwards}
+  @keyframes hien{from{opacity:0;transform:translateY(12px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+  @media (max-aspect-ratio:1/1){#loi{top:30%;text-align:center}}
+  #mo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);border:0;border-radius:999px;padding:12px 20px;
+    background:#ffe9a0;color:#241b45;font:700 14px system-ui,sans-serif;cursor:pointer}
+  #mo[hidden]{display:none}
+</style>
+<script src="loi-cho-minh-em.js"></script>
+</head>
+<body>
+<canvas id="scene" aria-label="Mèo đen và mèo trắng ngồi tựa nhau ngắm trăng giữa vườn hoa"></canvas>
+<div id="loi" aria-live="polite"></div>
+<audio id="nhac" preload="auto">
+  <source src="audio/Cho Mình Em.mp3" type="audio/mpeg">
+  <source src="audio/Cho_Mình_Em.mp3" type="audio/mpeg">
+</audio>
+<button id="mo" type="button" hidden>♪ Chạm để nghe nhạc</button>
+<button id="back" type="button">✕ Quay lại</button>
+<script>
+const cv = document.getElementById('scene'), c = cv.getContext('2d');
+let W, H, stars, flowers, grass, G;
+
+// Số ngẫu nhiên cố định để cảnh không đổi giữa các lần vẽ lại
+let seed;
+const r = (a = 0, b = 1) => a + (seed = (seed * 16807) % 2147483647) / 2147483647 * (b - a);
+
+function resize() {
+  const s = Math.max(1, Math.min(innerHeight / 270, innerWidth / 260));
+  const d = Math.min(2, devicePixelRatio || 1);
+  W = Math.ceil(innerWidth / s); H = Math.ceil(innerHeight / s);
+  cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d);
+  c.setTransform(s * d, 0, 0, s * d, 0, 0);
+  G = H - 70; // đường chân trời
+  seed = 2024;
+  stars = Array.from({ length: Math.round(W * G / 420) }, () => ({ x: r(0, W) | 0, y: r(0, G) | 0, p: r(0, 7), big: r() < .12 }));
+  grass = Array.from({ length: W * 3 }, () => ({ x: r(0, W), y: r(G + 4, H + 6), h: r(3, 10), c: ['#1d4a32', '#2c6540', '#163a2b'][r(0, 3) | 0] }));
+  flowers = Array.from({ length: Math.round(W * .55) }, () => {
+    const y = r(G + 20, H);
+    return { x: r(0, W), y, s: y > H - 30 ? 2 : 1, p: r(0, 7), c: ['#f49ac1', '#ffffff', '#ffd45e', '#8fb8ff', '#e57fa8'][r(0, 5) | 0] };
+  }).sort((a, b) => a.y - b.y);
+}
+
+const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+const oval = (x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
+const shape = (col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.fill(); };
+
+function sky(t) {
+  const g = c.createLinearGradient(0, 0, 0, G);
+  g.addColorStop(0, '#0a1140'); g.addColorStop(.5, '#24246a'); g.addColorStop(.82, '#554087'); g.addColorStop(1, '#2b2654');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  stars.forEach(s => {
+    c.globalAlpha = .5 + .4 * Math.sin(t * 1.4 + s.p);
+    if (s.big) glow(s.x, s.y, 4, '220,228,255', .6);
+    oval(s.x, s.y, .6, .6, '#fff');
+  });
+  c.globalAlpha = 1;
+}
+
+// Vầng sáng mờ dần ra ngoài
+function glow(x, y, rad, rgb, a) {
+  const g = c.createRadialGradient(x, y, 0, x, y, rad);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  oval(x, y, rad, rad, g);
+}
+
+function moon() {
+  const x = Math.max(45, W * .2), y = Math.max(52, H * .2);
+  const g = c.createRadialGradient(x, y, 20, x, y, 55);
+  g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+  oval(x, y, 55, 55, g);
+  glow(x, y, 34, '255,244,190', .45); oval(x, y, 24, 24, '#f5edb8');
+  [[-8, -7, 7], [7, 5, 6], [-5, 11, 4], [10, -10, 3]].forEach(([a, b, k]) => oval(x + a, y + b, k, k * .8, 'rgba(200,188,120,.35)'));
+  cloud(x - 18, y + 30, .5, '110,108,175');
+}
+
+function cloud(x, y, k, rgb) {
+  [[18, 14, 34], [46, 6, 40], [76, 12, 36], [104, 17, 26], [-4, 19, 24]]
+    .forEach(([a, b, rad]) => glow(x + a * k, y + b * k, rad * k, rgb, .5));
+}
+
+function heart(x, y, k, col) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x, y + 3 * k);
+  c.bezierCurveTo(x - 6 * k, y - k, x - 3 * k, y - 5 * k, x, y - 2 * k);
+  c.bezierCurveTo(x + 3 * k, y - 5 * k, x + 6 * k, y - k, x, y + 3 * k);
+  c.fill();
+}
+
+// Mèo nhìn từ phía sau; dir = 1: nghiêng đầu sang phải, -1: sang trái
+function cat(x, dir, col, edge, inner, t) {
+  const y = G + 48;
+  c.save(); c.translate(x, y); c.scale(dir, 1);
+  c.strokeStyle = col; c.lineWidth = 7; c.lineCap = 'round';
+  const w = Math.sin(t * 1.6 + dir) * 4;
+  c.beginPath(); c.moveTo(-10, -5); c.bezierCurveTo(-35, 2, -38, -12, -32 + w, -20); c.stroke();
+  const body = () => {
+    c.beginPath(); c.moveTo(-20, 0);
+    c.bezierCurveTo(-27, -22, -10, -34, -5, -48);
+    c.lineTo(14, -46);
+    c.bezierCurveTo(14, -32, 24, -20, 18, 0);
+    c.closePath();
+  };
+  c.fillStyle = col; body(); c.fill();
+  c.strokeStyle = edge; c.lineWidth = 1; body(); c.stroke();
+  c.translate(6, -54 + Math.sin(t * 1.3) * .7); c.rotate(.16);
+  shape(col, [[-15, 0], [-15, -24], [-2, -12]]); shape(col, [[15, 0], [15, -24], [2, -12]]);
+  oval(0, 0, 17, 14, col);
+  c.restore();
+}
+
+function meadow(t) {
+  const g = c.createLinearGradient(0, G - 14, 0, H);
+  g.addColorStop(0, 'rgba(24,52,52,0)'); g.addColorStop(.2, '#173834'); g.addColorStop(1, '#0d211f');
+  c.fillStyle = g; c.fillRect(0, G - 14, W, H - G + 14);
+  c.lineWidth = .9; c.lineCap = 'round';
+  grass.forEach(b => {
+    const w = Math.sin(t + b.x * .05) * 1.5;
+    c.strokeStyle = b.c; c.beginPath(); c.moveTo(b.x, b.y);
+    c.quadraticCurveTo(b.x, b.y - b.h * .6, b.x + w + 1, b.y - b.h); c.stroke();
+  });
+}
+
+function flower(f, t) {
+  const x = f.x + Math.sin(t * 1.2 + f.p) * 1.2, s = f.s * 1.6;
+  c.strokeStyle = '#3d7a48'; c.lineWidth = .8;
+  c.beginPath(); c.moveTo(f.x, f.y + 7); c.quadraticCurveTo(f.x, f.y + 3, x, f.y); c.stroke();
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.2566 + f.p;
+    oval(x + Math.cos(a) * s, f.y + Math.sin(a) * s, s * .8, s * .8, f.c);
+  }
+  oval(x, f.y, s * .6, s * .6, '#f7c65a');
+}
+
+function floating(t, mid) {
+  for (let i = 0; i < 8; i++) { // tim bay lên
+    const k = (t * .09 + i / 8) % 1;
+    c.globalAlpha = 1 - k;
+    heart(mid + Math.sin(i * 2.4 + t) * 12, G - 30 - k * 110, i % 3 ? .8 : 1.3, i % 2 ? '#ffa6d0' : '#ddb4ff');
+  }
+  c.globalAlpha = 1;
+  for (let i = 0; i < 6; i++) { // bướm
+    const x = (W * (i + .5) / 6 + Math.sin(t * .5 + i * 2) * 30), y = G + 8 + Math.sin(t * 1.3 + i) * 16;
+    if (Math.abs(x - mid) < 70) continue;
+    const w = 1.2 + Math.abs(Math.sin(t * 6 + i)) * 1.8, col = ['#fff', '#ffe08a', '#b5dcff'][i % 3];
+    oval(x - w, y, w, 2.4, col); oval(x + w, y, w, 2.4, col); oval(x, y + .5, .5, 2.2, '#3a3550');
+  }
+}
+
+// Nhạc tự phát; nếu trình duyệt chặn thì hiện nút chạm để nghe
+const nhac = document.getElementById('nhac'), mo = document.getElementById('mo'), loi = document.getElementById('loi');
+const phat = () => nhac.play().then(() => mo.hidden = true).catch(() => mo.hidden = false);
+mo.addEventListener('click', phat);
+phat();
+
+const CAU = (window.LOI_BAI_HAT || '').split('\n')
+  .map(d => d.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/)).filter(Boolean)
+  .map(m => ({ t: +m[1] * 60 + +m[2], chu: m[3] })).sort((a, b) => a.t - b.t);
+let dangHien = -1;
+function chayLoi() {
+  let i = -1;
+  while (i + 1 < CAU.length && CAU[i + 1].t <= nhac.currentTime) i++;
+  if (i === dangHien) return;
+  dangHien = i;
+  loi.replaceChildren();
+  if (i < 0) return;
+  // hiện lần lượt từng từ
+  CAU[i].chu.split(/(?<=\s)/).forEach((tu, n) => {
+    const e = document.createElement('span');
+    e.textContent = tu; e.style.animationDelay = n * .18 + 's';
+    loi.append(e);
+  });
+}
+
+let start;
+function frame(now) {
+  start ??= now;
+  const t = (now - start) / 1000, mid = Math.round(W * (W > H ? .6 : .5));
+  sky(t); moon();
+  [[.05, 26, 1.1, 7], [.42, 58, .7, 4.5], [.7, 30, .95, 6], [.92, 92, .6, 3.5]].forEach(([x, y, k, v]) =>
+    cloud((W * x + t * v) % (W + 180) - 140, y, k, '165,172,232'));
+  meadow(t);
+  flowers.filter(f => f.y < G + 46).forEach(f => flower(f, t));
+  cat(mid - 22, 1, '#8b8f9c', '#d5d8e4', '#efb4c4', t);
+  cat(mid + 22, -1, '#f1eee6', '#b9b6c8', '#efb4c4', t);
+  flowers.filter(f => f.y >= G + 46).forEach(f => flower(f, t));
+  floating(t, mid);
+  chayLoi();
+  requestAnimationFrame(frame);
+}
+
+addEventListener('resize', resize);
+resize();
+requestAnimationFrame(frame);
+document.getElementById('back').addEventListener('click', () => {
+  nhac.pause();
+  if (window.parent !== window) window.parent.postMessage({ type: 'close-cat-moon' }, '*');
+  else history.back();
+});
+</script>
+</body>
+</html>
